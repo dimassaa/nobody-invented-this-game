@@ -1,0 +1,30 @@
+{
+  "name": "nobody-invented-this-game",
+  "version": "0.1.0",
+  "description": "A self-play board-game foundry: generate thousands of rule sets, filter the boring, unbalanced, and endless ones, then replay the winner with its rules, board, and discovered strategies.",
+  "type": "module",
+  "license": "MIT",
+  "author": "dimassaa",
+  "keywords": [
+    "generative-games",
+    "procedural-generation",
+    "board-games",
+    "tabletop",
+    "game-design",
+    "self-play",
+    "game-ai",
+    "experimental-games",
+    "game-theory",
+    "vanilla-js",
+    "canvas",
+    "web-worker"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "run": "node scripts/run.mjs",
+    "test": "node --test"
+  }
+}
