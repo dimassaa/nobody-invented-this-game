@@ -3,23 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>Игра, которую никто не придумывал</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0e12'/%3E%3Ccircle cx='11' cy='16' r='6' fill='%23f0b45a'/%3E%3Ccircle cx='21' cy='16' r='5' fill='none' stroke='%235fd0df' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f2eee4'/%3E%3Crect x='5' y='5' width='9' height='9' fill='%23171612'/%3E%3Crect x='18' y='18' width='9' height='9' fill='none' stroke='%23c93d2e' stroke-width='2'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <div class="app">
     <header class="top">
       <div class="brand">
-        <div class="kicker">генератор настольных правил · боты · фильтр скуки</div>
         <h1>Игра, которую<br><span>никто не придумывал</span></h1>
       </div>
       <div class="controls">
         <label class="seed">сид
           <input id="seed" type="number" min="1" step="1" value="1" inputmode="numeric">
         </label>
-        <button id="run" class="primary">Новый прогон</button>
+        <button id="run" class="primary">Прогон</button>
         <button id="download" class="ghost" title="Скачать результат в JSON">JSON</button>
       </div>
     </header>
@@ -42,9 +41,8 @@
         </div>
 
         <div class="legend">
-          <span><i class="dot p1"></i> янтарь · первое место</span>
-          <span><i class="dot p2"></i> бирюза · второе место</span>
-          <span class="legend-note">цвет + форма, не только цвет</span>
+          <span><i class="dot p1"></i> 01 первое место</span>
+          <span><i class="dot p2"></i> 02 второе место</span>
         </div>
 
         <div class="replay">
@@ -63,9 +61,9 @@
       <aside class="card info-card">
         <nav id="tabs" class="tabs" role="tablist">
           <button class="tab active" data-tab="rules" role="tab" aria-selected="true">Правила</button>
-          <button class="tab" data-tab="why" role="tab" aria-selected="false">Почему интересна</button>
-          <button class="tab" data-tab="strategy" role="tab" aria-selected="false">Стратегии</button>
-          <button class="tab" data-tab="population" role="tab" aria-selected="false">Популяция</button>
+          <button class="tab" data-tab="why" role="tab" aria-selected="false">Скор</button>
+          <button class="tab" data-tab="strategy" role="tab" aria-selected="false">Стратегия</button>
+          <button class="tab" data-tab="population" role="tab" aria-selected="false">Поиск</button>
         </nav>
         <div id="panel" class="panel"></div>
       </aside>
@@ -74,14 +72,13 @@
     <section class="finalists-section">
       <div class="section-head">
         <h3>Топ-5</h3>
-        <span>победитель и финалисты; клик переключает карточку</span>
       </div>
       <div id="finalists" class="finalists"></div>
     </section>
 
     <footer class="foot">
-      <span>Детерминированные 2D-игры на сетке. Правила сэмплируются, боты играют, фильтр отбрасывает бесконечные, перекошенные и бесскилловые.</span>
-      <span>Запуск: <code>python3 -m http.server 8080</code> → <code>localhost:8080</code></span>
+      <span>локально: python3 -m http.server 8080</span>
+      <span>MIT · dimassaa</span>
     </footer>
   </div>
 
@@ -90,7 +87,7 @@
       <div id="overlay-kicker" class="kicker">поиск</div>
       <div id="overlay-title" class="overlay-title">Генерирую правила…</div>
       <div class="progress"><div id="progress-bar" class="progress-bar"></div></div>
-      <div id="overlay-note" class="overlay-note">это может занять 10–20 секунд</div>
+      <div id="overlay-note" class="overlay-note">10–15 с</div>
       <button id="overlay-run" class="primary hidden">Запустить поиск</button>
     </div>
   </div>

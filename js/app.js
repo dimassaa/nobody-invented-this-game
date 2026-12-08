@@ -80,6 +80,13 @@ const TAG_LABELS = {
   diagonals: 'диагонали', orthogonal: 'ортогонали',
 };
 
+const REJECT_LABELS = {
+  sample: 'сэмплинг',
+  duplicate: 'дубликаты',
+  instantGoal: 'мгновенная победа',
+  noStartMoves: 'нет стартовых ходов',
+};
+
 const esc = (value) => String(value ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
@@ -88,6 +95,7 @@ const esc = (value) => String(value ?? '')
 
 const pct = (x, digits = 0) => (x == null || Number.isNaN(x) ? '—' : `${(x * 100).toFixed(digits)}%`);
 const num = (x, digits = 1) => (x == null || Number.isNaN(x) ? '—' : Number(x).toFixed(digits));
+const fmtInt = (x) => new Intl.NumberFormat('ru-RU').format(x ?? 0);
 const duration = (ms) => `${(ms / 1000).toFixed(1)} с`;
 
 function fitCanvas() {
@@ -125,13 +133,12 @@ function renderMeta() {
   const p = r.population;
   const bits = [
     `сид <b>${r.meta.seed}</b>`,
-    `сгенерировано <b>${p.generated}</b>`,
-    `сыграно партий <b>${p.gamesPlayed ?? '—'}</b>`,
-    `прошли фильтры <b>${p.passed}</b>`,
-    `финалистов <b>${(r.winner ? 1 : 0) + (r.finalists?.length || 0)}</b>`,
+    `<b>${fmtInt(p.generated)}</b> правил`,
+    `<b>${fmtInt(p.gamesPlayed)}</b> партий`,
+    `<b>${p.passed}</b> прошли`,
     `<b>${duration(r.meta.elapsedMs)}</b>`,
   ];
-  if (r.meta.calibrated) bits.push('<b>калибровка порогов</b>');
+  if (r.meta.calibrated) bits.push('<b>калибровка</b>');
   els.meta.innerHTML = bits.join(' · ');
 }
 
@@ -148,12 +155,12 @@ function renderAll() {
 
 function renderHeader() {
   const c = state.current;
-  els.rank.textContent = c.rank === 1 ? 'победитель' : `финалист · место ${c.rank}`;
+  els.rank.textContent = c.rank === 1 ? 'победитель' : `место ${c.rank}`;
   els.name.textContent = c.name;
   els.formula.textContent = c.rules.formula;
   const ok = c.filters.ok;
   els.badge.className = `badge${ok ? '' : ' fail'}`;
-  els.badge.textContent = ok ? 'прошла фильтры' : 'вне фильтров';
+  els.badge.textContent = ok ? 'фильтры' : 'вне';
   els.badge.title = ok ? 'Все жёсткие пороги выполнены' : (c.filters.reasons || []).join('; ');
 }
 
@@ -181,13 +188,11 @@ function rulesHtml(c) {
     ['Старт', r.start],
     ['Ход', r.move],
     ['Взятие', r.capture],
-    ['Выставление', r.placement],
-    ['Цель', r.goal],
-    ['Конец', r.end],
   ];
+  if (c.params.placements > 0) rows.push(['Выставление', r.placement]);
+  rows.push(['Цель', r.goal], ['Конец', r.end]);
   const chips = (r.tags || []).map((t) => `<span class="chip">${esc(TAG_LABELS[t] || t)}</span>`).join('');
   return `
-    <div class="rule-block"><h5>Формула</h5><p>${esc(r.formula)}</p></div>
     ${rows.map(([k, v]) => `<div class="rule-block"><h5>${esc(k)}</h5><p>${esc(v)}</p></div>`).join('')}
     <div class="chips">${chips}</div>
   `;
@@ -199,13 +204,13 @@ function whyHtml(c) {
   const checks = [
     ['Терминация', `${pct(s.termRate)} ≥ ${pct(t.termRate)}`, s.termRate >= t.termRate],
     ['Ничьи', `${pct(s.drawRate)} ≤ ${pct(t.drawRate)}`, s.drawRate <= t.drawRate],
-    ['Первый ход', `${pct(s.firstWinRate)} в [${pct(t.firstWinLow)}, ${pct(t.firstWinHigh)}]`,
+    ['1-е место', `${pct(s.firstWinRate)} / ${pct(t.firstWinLow)}–${pct(t.firstWinHigh)}`,
       s.firstWinRate >= t.firstWinLow && s.firstWinRate <= t.firstWinHigh],
-    ['Перевес места', `${pct(s.maxSeatRate)} ≤ ${pct(t.maxSeat)}`, s.maxSeatRate <= t.maxSeat],
-    ['Greedy vs random', `${pct(s.greedyRate)} ≥ ${pct(t.greedyRate)}`, s.greedyRate >= t.greedyRate],
-    ['Negamax-2 vs greedy', s.negamaxRate == null ? 'не проверялся' : `${pct(s.negamaxRate)} ≥ ${pct(t.negamaxRate)}`,
+    ['Перевес', `${pct(s.maxSeatRate)} ≤ ${pct(t.maxSeat)}`, s.maxSeatRate <= t.maxSeat],
+    ['Greedy/random', `${pct(s.greedyRate)} ≥ ${pct(t.greedyRate)}`, s.greedyRate >= t.greedyRate],
+    ['Negamax/greedy', s.negamaxRate == null ? '—' : `${pct(s.negamaxRate)} ≥ ${pct(t.negamaxRate)}`,
       s.negamaxRate == null ? null : s.negamaxRate >= t.negamaxRate],
-    ['Ветвление', `${num(s.branchMedian, 0)} в [${t.branchLow}, ${t.branchHigh}]`,
+    ['Ветвление', `${num(s.branchMedian, 0)} / ${t.branchLow}–${t.branchHigh}`,
       s.branchMedian >= t.branchLow && s.branchMedian <= t.branchHigh],
   ];
   const checksHtml = checks.map(([label, value, ok]) => `
@@ -216,16 +221,14 @@ function whyHtml(c) {
   const bars = Object.entries(c.breakdown).map(([k, v]) => barRow(BREAKDOWN_LABELS[k] || k, v)).join('');
   return `
     <div class="score-head">
-      <div><div class="score-big">${c.score.toFixed(3)}</div><div class="score-sub">композитный скор · 0…1</div></div>
-      <div class="score-sub">n=${s.games} партий<br>${num(s.meanLen, 1)} полуходов в среднем</div>
+      <div><div class="score-big">${c.score.toFixed(3)}</div><div class="score-sub">0…1</div></div>
+      <div class="score-sub">n=${s.games}<br>${num(s.meanLen, 1)} полуходов</div>
     </div>
     ${bars}
-    <h4>Жёсткие пороги</h4>
+    <h4>Пороги</h4>
     <div class="check-list">${checksHtml}</div>
-    ${c.filters.calibrated ? '<p class="muted">Пороги калиброваны: ни один финалист не прошёл исходные; скилл-порог снижен на 5 п.п., полоса мест расширена. Это помечено в метаданных.</p>' : ''}
-    <h4>Что это значит</h4>
-    <p>Скор — не «качество игры» и не доказательство веселья. Это сумма измеримых сигналов: бот с целью обыгрывает случайного, глубина 2 обыгрывает жадного, места сбалансированы, партии не вырождаются в ничьи и не заканчиваются за 8 полуходов.</p>
-    <p class="muted">Напряжение: ${pct(s.tension)} · разнообразие первых ходов: ${pct(s.openingDiversity)}. ${s.openingDiversity === 0 ? 'Герой всегда выбирал один и тот же первый ход; это не доказывает, что других планов нет, но указывает на доминирующее открытие.' : 'Все выводы — статистические, с указанным n.'}</p>
+    <p class="muted" style="margin-top:10px">открытия ${pct(s.openingDiversity)} · напряжение ${pct(s.tension)} · корреляции, не доказательство.</p>
+    ${c.filters.calibrated ? '<p class="muted">Пороги калиброваны: скилл снижен на 5 п.п.</p>' : ''}
   `;
 }
 
@@ -249,30 +252,28 @@ function strategyHtml(c) {
   const p0 = decisive ? seat.p0Wins / decisive : 0.5;
   const cats = s.hero.categories;
   const catRows = [
-    ['Тихие ходы', cats.quiet],
-    ['Взятия', cats.capture],
-    ['Выставления', cats.place],
+    ['тихие', cats.quiet],
+    ['взятия', cats.capture],
+    ['выставления', cats.place],
   ].map(([label, v]) => `<tr><td>${label}</td><td class="rate">${v.wins}</td><td>${v.losses}</td></tr>`).join('');
   const heat = heatmapHtml(c);
   const tips = s.tips.length
     ? s.tips.map((t) => `<div class="tip">${esc(t)}</div>`).join('')
-    : '<div class="tip none">Устойчивых статистических выводов нет: выборка мала или политики не расходятся.</div>';
+    : '<div class="tip none">нет устойчивых выводов</div>';
   return `
-    <h4>Стиль эволюционной политики</h4>
-    <p><b>${esc(s.weightLabel)}</b> · веса нормированы; базовая политика: цель 0.60, материал 0.24.</p>
+    <h4>Веса · ${esc(s.weightLabel)}</h4>
     ${weightRows}
-    <h4>Кто кого обыгрывает</h4>
+    <h4>Матчи</h4>
     <table class="matrix"><thead><tr><th>Матч</th><th>Победы</th><th>n</th></tr></thead><tbody>${matchupRows}</tbody></table>
-    <h4>Баланс мест</h4>
+    <h4>Места</h4>
     <div class="seat-bar"><i class="p1" style="width:${(p0 * 100).toFixed(1)}%"></i><i class="p2" style="width:${((1 - p0) * 100).toFixed(1)}%"></i></div>
-    <div class="seat-legend"><span>1-е: ${seat.p0Wins}</span><span>ничьи: ${seat.draws}</span><span>2-е: ${seat.p1Wins}</span></div>
+    <div class="seat-legend"><span>01 ${seat.p0Wins}</span><span>ничьи ${seat.draws}</span><span>02 ${seat.p1Wins}</span></div>
     <h4>Первые ходы</h4>
     ${heat}
-    <h4>Действия в победах и поражениях</h4>
-    <table class="matrix"><thead><tr><th>Тип</th><th>В победах</th><th>В поражениях</th></tr></thead><tbody>${catRows}</tbody></table>
+    <h4>Действия · победы / поражения</h4>
+    <table class="matrix"><thead><tr><th>Тип</th><th>Победы</th><th>Пораж.</th></tr></thead><tbody>${catRows}</tbody></table>
     <h4>Выводы</h4>
     <div class="tips">${tips}</div>
-    <p class="muted" style="margin-top:10px">Это корреляции из партий, не доказательства. «Эволюция» — короткая коэволюция политик (2 поколения), а не обучение с подкреплением.</p>
   `;
 }
 
@@ -286,7 +287,7 @@ function heatmapHtml(c) {
       const d = first[key];
       if (d && d.n) {
         const rate = d.wins / d.n;
-        cells.push(`<div class="heat-cell has" title="${key}: ${d.wins}/${d.n}" style="background:rgba(95,208,223,${(0.12 + rate * 0.55).toFixed(2)});border-color:rgba(95,208,223,${(0.2 + rate * 0.5).toFixed(2)})"></div>`);
+        cells.push(`<div class="heat-cell has" title="${key}: ${d.wins}/${d.n}" style="background:rgba(201,61,46,${(0.08 + rate * 0.5).toFixed(2)});border-color:rgba(201,61,46,${(0.25 + rate * 0.6).toFixed(2)})"></div>`);
       } else {
         cells.push(`<div class="heat-cell" title="${key}: нет данных"></div>`);
       }
@@ -294,26 +295,26 @@ function heatmapHtml(c) {
   }
   const hasData = Object.keys(first).length > 0;
   return `<div class="heatmap" style="grid-template-columns:repeat(${n},1fr)">${cells.join('')}</div>
-    <div class="heat-legend">${hasData ? 'чем ярче, тем выше доля побед при первом ходе в клетку; наведите для n' : 'первый ход эволюции не зафиксирован'}</div>`;
+    <div class="heat-legend">${hasData ? 'доля побед · n в подсказке' : 'нет данных'}</div>`;
 }
 
 function populationHtml() {
   const r = state.result;
   const p = r.population;
   const funnel = [
-    ['сгенерировано', p.generated],
+    ['правила', p.generated],
     ['скрин', p.screened],
-    ['глубокий прогон', p.deep],
-    ['коэволюция', p.evolved],
-    ['мутации правил', p.mutated],
+    ['глубина', p.deep],
+    ['эволюция', p.evolved],
+    ['мутации', p.mutated],
     ['финал', p.final],
-    ['прошли фильтры', p.passed],
+    ['прошли', p.passed],
   ];
   const reasons = Object.entries(p.filterReasons || {}).sort((a, b) => b[1] - a[1]);
   const maxReason = Math.max(1, ...reasons.map(([, v]) => v));
   const reasonRows = reasons.map(([k, v]) => `
     <div class="bar-row"><span>${esc(k)}</span><span class="bar-track"><i class="bar-fill" style="width:${(v / maxReason * 100).toFixed(1)}%"></i></span><span class="bar-num">${v}</span></div>`).join('');
-  const rejects = Object.entries(p.rejections || {}).map(([k, v]) => `<div class="funnel-row"><span>${esc(k)}</span><b>${v}</b></div>`).join('');
+  const rejects = Object.entries(p.rejections || {}).map(([k, v]) => `<div class="funnel-row"><span>${esc(REJECT_LABELS[k] || k)}</span><b>${v}</b></div>`).join('');
   const family = p.family;
   const goals = { reach: 'гонка', line: 'линия', zone: 'зона', eliminate: 'зачистка' };
   const caps = { none: 'без взятий', replace: 'замена', custodian: 'клещи', jump: 'прыжок' };
@@ -329,28 +330,28 @@ function populationHtml() {
   const thresholds = r.meta.thresholds;
   return `
     <h4>Воронка</h4>
-    <div class="funnel">${funnel.map(([k, v]) => `<div class="funnel-row"><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-    <p class="muted">${r.meta.elapsedMs ? duration(r.meta.elapsedMs) : ''} · ${p.attempts} попыток сэмплинга · ${p.gamesPlayed ?? '—'} партий · дедуп и мгновенные победы отсеяны до партий.</p>
-    <h4>Почему отсеяны финалисты</h4>
-    ${reasonRows || '<p class="muted">Все финалисты прошли пороги.</p>'}
+    <div class="funnel">${funnel.map(([k, v]) => `<div class="funnel-row"><span>${k}</span><b>${fmtInt(v)}</b></div>`).join('')}</div>
+    <p class="muted">${r.meta.elapsedMs ? duration(r.meta.elapsedMs) : ''} · ${fmtInt(p.attempts)} попыток · ${fmtInt(p.gamesPlayed)} партий</p>
+    <h4>Отсев финалистов</h4>
+    ${reasonRows || '<p class="muted">все прошли</p>'}
     ${famRows ? `<h4>Семейства финала (${p.final})</h4><div class="funnel">${famRows}</div>` : ''}
-    <h4>Отсев при генерации</h4>
+    <h4>Генерация</h4>
     <div class="funnel">${rejects}</div>
-    <h4>Распределение скора (скрин)</h4>
+    <h4>Скор · скрин</h4>
     ${hist(p.scoreHistogram, false)}
     <div class="seat-legend"><span>${num(p.scoreRange?.[0], 3)}</span><span>${num(p.scoreRange?.[1], 3)}</span></div>
-    <h4>Распределение длины (глубокий прогон)</h4>
+    <h4>Длина · глубина</h4>
     ${hist(p.lengthHistogram, true)}
     <h4>Пороги</h4>
     <table class="matrix"><tbody>
       <tr><td>терминация</td><td class="rate">${pct(thresholds.termRate)}</td></tr>
       <tr><td>ничьи</td><td class="rate">${pct(thresholds.drawRate)}</td></tr>
       <tr><td>первый ход</td><td class="rate">${pct(thresholds.firstWinLow)}–${pct(thresholds.firstWinHigh)}</td></tr>
-      <tr><td>greedy vs random</td><td class="rate">${pct(thresholds.greedyRate)}</td></tr>
-      <tr><td>negamax vs greedy</td><td class="rate">${pct(thresholds.negamaxRate)}</td></tr>
+      <tr><td>greedy/random</td><td class="rate">${pct(thresholds.greedyRate)}</td></tr>
+      <tr><td>negamax/greedy</td><td class="rate">${pct(thresholds.negamaxRate)}</td></tr>
       <tr><td>ветвление</td><td class="rate">${thresholds.branchLow}–${thresholds.branchHigh}</td></tr>
     </tbody></table>
-    ${r.meta.calibrated ? '<p class="muted">Пороги калиброваны после первого прохода; исходные значения выше.</p>' : '<p class="muted">Калибровка не потребовалась.</p>'}
+    ${r.meta.calibrated ? '<p class="muted">пороги калиброваны</p>' : ''}
   `;
 }
 
@@ -360,8 +361,8 @@ function renderQuick() {
     ['длина', `${num(s.meanLen, 1)}`, 'полуходов'],
     ['ветвление', `${num(s.branchMedian, 0)}`, 'медиана'],
     ['первый ход', pct(s.firstWinRate), 'побед'],
-    ['жадный × случайный', pct(s.greedyRate), ''],
-    ['negamax × жадный', pct(s.negamaxRate), ''],
+    ['greedy/random', pct(s.greedyRate), ''],
+    ['negamax/greedy', pct(s.negamaxRate), ''],
     ['напряжение', pct(s.tension), ''],
   ];
   els.quick.innerHTML = items.map(([k, v, sub]) => `
@@ -430,12 +431,11 @@ function renderResultLine() {
   if (!r) return;
   const g = r.game;
   const max = r.states.length - 1;
-  const name = state.current.name;
   const resultText = g.winner === 0
     ? 'ничья'
-    : g.winner === 1 ? 'победа янтаря' : 'победа бирюзы';
+    : g.winner === 1 ? 'победа 01' : 'победа 02';
   if (state.step === 0) {
-    els.result.innerHTML = `<b>${esc(g.label)}</b> · старт · ${esc(name)}`;
+    els.result.innerHTML = `<b>${esc(g.label)}</b> · старт`;
     return;
   }
   const cap = g.caps[state.step - 1] || 0;
@@ -482,10 +482,10 @@ function renderFinalists() {
   const list = top5();
   els.finalists.innerHTML = list.map((c) => `
     <button class="finalist ${c.rank === 1 ? 'winner' : ''} ${c.id === state.current.id ? 'active' : ''}" data-id="${esc(c.id)}">
-      <span class="rank">${c.rank === 1 ? 'победитель' : `место ${c.rank}`}</span>
+      <span class="rank">${c.rank === 1 ? '01 победитель' : `0${c.rank}`}</span>
       <span class="name">${esc(c.name)}</span>
       <span class="f">${esc(c.rules.formula)}</span>
-      <span class="bottom"><span class="sc">${c.score.toFixed(3)}</span><span class="${c.filters.ok ? '' : 'fail'}">${c.filters.ok ? 'фильтры ✓' : 'вне фильтров'}</span></span>
+      <span class="bottom"><span class="sc">${c.score.toFixed(3)}</span><span class="${c.filters.ok ? '' : 'fail'}">${c.filters.ok ? '✓' : '✕'}</span></span>
     </button>`).join('');
 }
 
@@ -530,7 +530,7 @@ function startRun(forceSeed) {
   const seed = Number(forceSeed || els.seed.value) || 1;
   stopPlay();
   showOverlay('Генерирую правила…');
-  els.overlayNote.textContent = 'сэмплирую параметры, боты играют, фильтр отсеивает скуку';
+  els.overlayNote.textContent = 'сэмплинг · партии · фильтр';
   if (state.worker) {
     state.worker.terminate();
     state.worker = null;
@@ -573,12 +573,12 @@ function showError(message, stack) {
 }
 
 function bootEmpty(error) {
-  els.meta.textContent = 'Нет data/result.json — запустите прогон или откройте страницу через локальный сервер.';
+  els.meta.textContent = 'нет data/result.json';
   els.overlay.classList.remove('hidden');
   els.overlayKicker.textContent = 'нет данных';
   els.overlayTitle.textContent = 'Сначала прогон';
   els.progressBar.parentElement.style.display = 'none';
-  els.overlayNote.textContent = `${error?.message || error} · python3 -m http.server 8080 → localhost:8080`;
+  els.overlayNote.textContent = `python3 -m http.server 8080 · ${error?.message || error}`;
   els.overlayRun.classList.remove('hidden');
 }
 

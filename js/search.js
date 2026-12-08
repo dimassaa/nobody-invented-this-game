@@ -169,10 +169,10 @@ function pickReplays(games) {
     const g = source.find((x) => x.aSeat === seat);
     if (g && !out.some((r) => r.seed === g.seed && r.aSeat === g.aSeat)) out.push(replayFrom(g, label));
   };
-  add(games.er, 0, 'Эволюция × случайный · 1-е место');
-  add(games.er, 1, 'Случайный × эволюция · 2-е место');
-  add(games.eg, 1, 'Эволюция × жадный');
-  add(games.gg, 0, 'Жадный × жадный');
+  add(games.er, 0, 'evolved × random');
+  add(games.er, 1, 'random × evolved');
+  add(games.eg, 1, 'evolved × greedy');
+  add(games.gg, 0, 'greedy × greedy');
   return out;
 }
 

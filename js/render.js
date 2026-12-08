@@ -1,29 +1,18 @@
 import { decodeAction } from './game.js';
 
 const C = {
-  plate: '#0a0e13',
-  plateEdge: 'rgba(255,255,255,0.10)',
-  grid: 'rgba(255,255,255,0.075)',
-  gridStrong: 'rgba(255,255,255,0.14)',
-  p1: '#f0b45a',
-  p2: '#5fd0df',
-  p1dim: 'rgba(240,180,90,0.05)',
-  p2dim: 'rgba(95,208,223,0.05)',
-  zone: 'rgba(185,162,255,0.07)',
-  zoneEdge: 'rgba(185,162,255,0.28)',
-  label: 'rgba(150,163,177,0.80)',
+  plate: '#faf7ef',
+  plateEdge: '#171612',
+  grid: 'rgba(23,22,18,0.18)',
+  gridStrong: '#171612',
+  p1: '#171612',
+  p2: '#c93d2e',
+  p1dim: 'rgba(23,22,18,0.05)',
+  p2dim: 'rgba(201,61,46,0.055)',
+  zone: 'rgba(201,61,46,0.07)',
+  zoneEdge: 'rgba(201,61,46,0.55)',
+  label: '#6f6a5f',
 };
-
-function roundRect(ctx, x, y, w, h, r) {
-  const rr = Math.min(r, w / 2, h / 2);
-  ctx.beginPath();
-  ctx.moveTo(x + rr, y);
-  ctx.arcTo(x + w, y, x + w, y + h, rr);
-  ctx.arcTo(x + w, y + h, x, y + h, rr);
-  ctx.arcTo(x, y + h, x, y, rr);
-  ctx.arcTo(x, y, x + w, y, rr);
-  ctx.closePath();
-}
 
 export function drawBoard(ctx, w, h, p, st, opts = {}) {
   const n = p.size;
@@ -34,19 +23,12 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
   const x0 = (w - side) / 2;
   const y0 = (h - side) / 2;
 
-  // Plate.
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.45)';
-  ctx.shadowBlur = 24;
-  ctx.shadowOffsetY = 10;
-  roundRect(ctx, x0 - 9, y0 - 9, side + 18, side + 18, 16);
+  // Board plate: a flat printed sheet, no frame effects.
   ctx.fillStyle = C.plate;
-  ctx.fill();
-  ctx.restore();
-  roundRect(ctx, x0 - 9, y0 - 9, side + 18, side + 18, 16);
+  ctx.fillRect(x0 - 8, y0 - 8, side + 16, side + 16);
   ctx.strokeStyle = C.plateEdge;
   ctx.lineWidth = 1;
-  ctx.stroke();
+  ctx.strokeRect(x0 - 7.5, y0 - 7.5, side + 15, side + 15);
 
   // Home bands.
   const band = Math.min(2, n);
@@ -74,12 +56,12 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
     ctx.save();
     ctx.setLineDash([5, 5]);
     ctx.lineWidth = 2;
-    ctx.strokeStyle = 'rgba(240,180,90,0.55)';
+    ctx.strokeStyle = C.p1;
     ctx.beginPath();
     ctx.moveTo(x0 + 2, y0 + side - 1);
     ctx.lineTo(x0 + side - 2, y0 + side - 1);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(95,208,223,0.55)';
+    ctx.strokeStyle = C.p2;
     ctx.beginPath();
     ctx.moveTo(x0 + 2, y0 + 1);
     ctx.lineTo(x0 + side - 2, y0 + 1);
@@ -87,15 +69,16 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
     ctx.restore();
   }
 
-  // Cells and grid.
+  // Board cells.
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       if ((r + c) % 2 === 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.012)';
+        ctx.fillStyle = 'rgba(23,22,18,0.018)';
         ctx.fillRect(x0 + c * cell, y0 + r * cell, cell, cell);
       }
     }
   }
+
   ctx.strokeStyle = C.grid;
   ctx.lineWidth = 1;
   for (let i = 0; i <= n; i++) {
@@ -117,7 +100,7 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
   // Coordinates.
   const fs = Math.max(9, Math.min(12, cell * 0.2));
   ctx.fillStyle = C.label;
-  ctx.font = `600 ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  ctx.font = `500 ${fs}px ui-monospace, SFMono-Regular, Menlo, monospace`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   for (let c = 0; c < n; c++) {
@@ -128,7 +111,7 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
     ctx.fillText(String(r + 1), x0 - pad * 0.35, y0 + r * cell + cell / 2);
   }
 
-  // Last move: path under pieces.
+  // Last move path under pieces.
   const last = opts.lastAction;
   if (last) {
     const a = decodeAction(last);
@@ -136,9 +119,9 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
     const color = mover === 0 ? C.p1 : C.p2;
     ctx.save();
     ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.55;
-    ctx.lineWidth = Math.max(1.5, cell * 0.045);
-    ctx.setLineDash([Math.max(3, cell * 0.12), Math.max(3, cell * 0.1)]);
+    ctx.globalAlpha = 0.6;
+    ctx.lineWidth = Math.max(1.5, cell * 0.035);
+    ctx.setLineDash([Math.max(3, cell * 0.1), Math.max(3, cell * 0.09)]);
     if (a.t !== 2) {
       const fx = x0 + (a.from % n) * cell + cell / 2;
       const fy = y0 + Math.floor(a.from / n) * cell + cell / 2;
@@ -152,60 +135,40 @@ export function drawBoard(ctx, w, h, p, st, opts = {}) {
     ctx.restore();
   }
 
-  // Pieces.
-  const rad = cell * 0.31;
+  // Pieces: filled square vs outlined square, readable without color.
+  const s = cell * 0.46;
   for (let i = 0; i < st.cells.length; i++) {
     const v = st.cells[i];
     if (!v) continue;
     const cx = x0 + (i % n) * cell + cell / 2;
     const cy = y0 + Math.floor(i / n) * cell + cell / 2;
-    ctx.save();
     if (v === 1) {
-      ctx.shadowColor = 'rgba(240,180,90,0.55)';
-      ctx.shadowBlur = cell * 0.28;
       ctx.fillStyle = C.p1;
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(20,14,4,0.55)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad * 0.28, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(cx - s / 2, cy - s / 2, s, s);
     } else {
-      ctx.shadowColor = 'rgba(95,208,223,0.5)';
-      ctx.shadowBlur = cell * 0.26;
       ctx.strokeStyle = C.p2;
-      ctx.lineWidth = Math.max(2, cell * 0.09);
-      ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.lineWidth = Math.max(2, cell * 0.065);
+      ctx.strokeRect(cx - s / 2, cy - s / 2, s, s);
+      const t = s * 0.28;
       ctx.fillStyle = C.p2;
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(Math.PI / 4);
-      const s = rad * 0.42;
-      ctx.fillRect(-s / 2, -s / 2, s, s);
-      ctx.restore();
+      ctx.fillRect(cx - t / 2, cy - t / 2, t, t);
     }
-    ctx.restore();
   }
 
-  // Last-move destination ring on top.
+  // Last-move destination marker.
   if (last) {
     const a = decodeAction(last);
     const mover = opts.lastMover ?? 0;
     const color = mover === 0 ? C.p1 : C.p2;
     const tx = x0 + (a.to % n) * cell + cell / 2;
     const ty = y0 + Math.floor(a.to / n) * cell + cell / 2;
-    ctx.save();
+    const r = cell * 0.41;
     ctx.strokeStyle = color;
-    ctx.globalAlpha = 0.95;
-    ctx.lineWidth = Math.max(1.5, cell * 0.04);
-    ctx.beginPath();
-    ctx.arc(tx, ty, cell * 0.43, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 2]);
+    ctx.strokeRect(tx - r, ty - r, r * 2, r * 2);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 }
