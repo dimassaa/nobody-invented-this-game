@@ -56,7 +56,7 @@ flowchart LR
   C --> D{"hard filters<br/>termination · balance<br/>skill · branching"}
   D -->|"48"| E["co-evolution-lite<br/>4 policies × 2 generations"]
   E --> F["rule mutations<br/>top 6 → 12 children"]
-  F --> G["final<br/>~100 games per game"]
+  F --> G["final<br/>~100 games per candidate"]
   G --> H["winner + top 5<br/>replays and strategies"]
 
   style A fill:#faf7ef,stroke:#171612,color:#171612
