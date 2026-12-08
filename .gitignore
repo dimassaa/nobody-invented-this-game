@@ -1,0 +1,21 @@
+# Dependencies (none today, but keep the repo clean).
+node_modules/
+
+# Local runtime and editor state.
+.env
+.env.*
+.venv/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Test and coverage output.
+coverage/
+.nyc_output/
+
+# Local recordings and scratch files.
+*.webm
+*.tmp
