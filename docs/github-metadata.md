@@ -1,6 +1,6 @@
 # GitHub metadata
 
-Готовые значения для настроек репозитория. Имя и описание — рекомендация; можно поменять.
+Ready-to-paste values for the repository settings. The name and description are recommendations.
 
 ## Name
 
@@ -8,7 +8,7 @@
 nobody-invented-this-game
 ```
 
-Альтернативы: `uninvented-games`, `rule-foundry`, `selfplay-foundry`.
+Alternatives: `uninvented-games`, `rule-foundry`, `selfplay-foundry`.
 
 ## Description
 
@@ -37,9 +37,9 @@ mit-license
 
 ## Social preview
 
-Загрузить `docs/social-preview.png` в **Settings → General → Social preview**.
+Upload `docs/social-preview.png` in **Settings → General → Social preview**.
 
 ## About
 
-- Website оставить пустым: демо запускается локально (`python3 -m http.server 8080`).
-- Releases не нужны для v0.1.0, но тег `v0.1.0` можно поставить после первого пуша.
+- Leave the website empty: the demo runs locally (`python3 -m http.server 8080`).
+- Releases are optional for v0.1.0; tag `v0.1.0` after the first push if desired.
